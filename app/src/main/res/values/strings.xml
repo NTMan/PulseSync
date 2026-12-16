@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">PulseSync</string>
+    <string name="auth_title">Единый центр устройств</string>
+    <string name="auth_subtitle">Управляйте плеером и общими будильниками на телефоне, часах Wear OS и ПК с Linux через единый Google-аккаунт.</string>
+    <string name="auth_sign_in_google">Войти через Google</string>
+    <string name="auth_signing_in">Выполняется вход…</string>
+    <string name="nav_hub">Пульт</string>
+    <string name="nav_alarms">Будильники</string>
+    <string name="nav_devices">Устройства и Linux</string>
+    <string name="action_sign_out">Выйти</string>
+    <string name="action_retry">Повторить</string>
+    <string name="cd_ecosystem_hero">Иллюстрация синхронизации телефона, часов и компьютера</string>
+    <string name="cd_play_pause">Воспроизвести или поставить на паузу</string>
+    <string name="cd_previous_track">Предыдущий трек</string>
+    <string name="cd_next_track">Следующий трек</string>
+    <string name="cd_pick_audio">Выбрать локальный аудиофайл</string>
+    <string name="cd_add_alarm">Добавить общий будильник</string>
+    <string name="cd_delete_alarm">Удалить будильник</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_copy">Скопировать</string>
+    <string name="cd_share">Поделиться</string>
+</resources>

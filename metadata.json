@@ -1,0 +1,6 @@
+{
+  "name": "PulseSync",
+  "description": "Синхронное управление плеером и общими будильниками между телефоном Android, часами Wear OS и ПК на Linux (GNOME) через Google-аккаунт и Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

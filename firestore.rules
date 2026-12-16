@@ -1,0 +1,157 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlatform(platform) {
+      return platform in ['phone', 'wear', 'linux'];
+    }
+
+    function isValidDeviceNode(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidPlatform(data.platform) &&
+             data.online is bool &&
+             data.activePlayerName is string && data.activePlayerName.size() <= 80 &&
+             data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMediaState(data) {
+      return data.sourceDeviceId is string && data.sourceDeviceId.size() >= 1 && data.sourceDeviceId.size() <= 128 &&
+             isValidPlatform(data.sourcePlatform) &&
+             data.trackTitle is string && data.trackTitle.size() >= 1 && data.trackTitle.size() <= 150 &&
+             data.artist is string && data.artist.size() <= 150 &&
+             data.playing is bool &&
+             data.volumePercent is int && data.volumePercent >= 0 && data.volumePercent <= 100 &&
+             data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 86400000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 86400000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMediaCommand(data) {
+      return data.targetDeviceId is string && data.targetDeviceId.size() >= 1 && data.targetDeviceId.size() <= 128 &&
+             data.targetPlatform in ['phone', 'wear', 'linux', 'all'] &&
+             data.action in ['play_pause', 'play', 'pause', 'next', 'previous', 'set_volume', 'select_track'] &&
+             (!('volumePercent' in data) || data.volumePercent == null || (data.volumePercent is int && data.volumePercent >= 0 && data.volumePercent <= 100)) &&
+             (!('trackIndex' in data) || data.trackIndex == null || (data.trackIndex is int && data.trackIndex >= 0 && data.trackIndex <= 100)) &&
+             isValidPlatform(data.issuedByPlatform) &&
+             data.status in ['pending', 'executed'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlarm(data) {
+      return data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.daysOfWeek is list && data.daysOfWeek.size() <= 7 &&
+             (data.daysOfWeek.size() == 0 || data.daysOfWeek[0] is int) &&
+             data.enabled is bool &&
+             data.targetPlatforms is list && data.targetPlatforms.size() >= 1 && data.targetPlatforms.size() <= 3 &&
+             data.targetPlatforms.hasOnly(['phone', 'wear', 'linux']) &&
+             data.ringState in ['idle', 'ringing', 'snoozed'] &&
+             (!('snoozeUntilMs' in data) || data.snoozeUntilMs == null || (data.snoozeUntilMs is int && data.snoozeUntilMs >= 0)) &&
+             (!('lastActionBy' in data) || data.lastActionBy == null || (data.lastActionBy is string && data.lastActionBy.size() >= 1 && data.lastActionBy.size() <= 30)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/devices/{deviceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(deviceId);
+      allow create: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       incoming().keys().hasAll(['name', 'platform', 'online', 'activePlayerName', 'batteryPercent', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'platform', 'online', 'activePlayerName', 'batteryPercent', 'lastSeenAt', 'createdAt', 'updatedAt']) &&
+                       isValidDeviceNode(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       isValidDeviceNode(incoming()) &&
+                       incoming().platform == existing().platform &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'online', 'activePlayerName', 'batteryPercent', 'lastSeenAt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+    }
+
+    match /users/{userId}/mediaState/{stateId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(stateId);
+      allow create: if isOwner(userId) &&
+                       isValidId(stateId) &&
+                       incoming().keys().hasAll(['sourceDeviceId', 'sourcePlatform', 'trackTitle', 'artist', 'playing', 'volumePercent', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sourceDeviceId', 'sourcePlatform', 'trackTitle', 'artist', 'playing', 'volumePercent', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                       isValidMediaState(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(stateId) &&
+                       isValidMediaState(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['sourceDeviceId', 'sourcePlatform', 'trackTitle', 'artist', 'playing', 'volumePercent', 'positionMs', 'durationMs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(stateId);
+    }
+
+    match /users/{userId}/mediaCommands/{commandId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(commandId);
+      allow create: if isOwner(userId) &&
+                       isValidId(commandId) &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll(['targetDeviceId', 'targetPlatform', 'action', 'issuedByPlatform', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['targetDeviceId', 'targetPlatform', 'action', 'volumePercent', 'trackIndex', 'issuedByPlatform', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidMediaCommand(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(commandId) &&
+                       isValidMediaCommand(incoming()) &&
+                       existing().status == 'pending' &&
+                       incoming().status == 'executed' &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(commandId);
+    }
+
+    match /users/{userId}/alarms/{alarmId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(alarmId);
+      allow create: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       incoming().keys().hasAll(['label', 'hour', 'minute', 'daysOfWeek', 'enabled', 'targetPlatforms', 'ringState', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['label', 'hour', 'minute', 'daysOfWeek', 'enabled', 'targetPlatforms', 'ringState', 'snoozeUntilMs', 'lastActionBy', 'createdAt', 'updatedAt']) &&
+                       isValidAlarm(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(alarmId) &&
+                       isValidAlarm(incoming()) &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Edit or toggle alarm schedule/targets
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'hour', 'minute', 'daysOfWeek', 'enabled', 'targetPlatforms', 'updatedAt']) ||
+                         // Action 2: Trigger, snooze, or dismiss ringing alarm across devices
+                         incoming().diff(existing()).affectedKeys().hasOnly(['ringState', 'snoozeUntilMs', 'lastActionBy', 'updatedAt'])
+                       );
+      allow delete: if isOwner(userId) && isValidId(alarmId);
+    }
+  }
+}

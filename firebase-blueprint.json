@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "DeviceNode": {
+      "title": "DeviceNode",
+      "description": "Represents a registered device (Android phone, Wear OS watch, or Linux GNOME workstation) belonging to the user.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Display name of the device" },
+        "platform": { "type": "string", "enum": ["phone", "wear", "linux"] },
+        "online": { "type": "boolean", "description": "Whether the device is currently online" },
+        "activePlayerName": { "type": "string", "description": "Currently active media player name on this device" },
+        "batteryPercent": { "type": "integer", "description": "Battery percentage 0-100" },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["name", "platform", "online", "activePlayerName", "batteryPercent", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "MediaState": {
+      "title": "MediaState",
+      "description": "Shared current media playback state synchronized across Phone, Wear OS, and Linux PC.",
+      "type": "object",
+      "properties": {
+        "sourceDeviceId": { "type": "string" },
+        "sourcePlatform": { "type": "string", "enum": ["phone", "wear", "linux"] },
+        "trackTitle": { "type": "string" },
+        "artist": { "type": "string" },
+        "playing": { "type": "boolean" },
+        "volumePercent": { "type": "integer" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["sourceDeviceId", "sourcePlatform", "trackTitle", "artist", "playing", "volumePercent", "positionMs", "durationMs", "createdAt", "updatedAt"]
+    },
+    "MediaCommand": {
+      "title": "MediaCommand",
+      "description": "Queued playback command sent from one device to another.",
+      "type": "object",
+      "properties": {
+        "targetDeviceId": { "type": "string" },
+        "targetPlatform": { "type": "string", "enum": ["phone", "wear", "linux", "all"] },
+        "action": { "type": "string", "enum": ["play_pause", "play", "pause", "next", "previous", "set_volume", "select_track"] },
+        "volumePercent": { "type": "integer" },
+        "trackIndex": { "type": "integer" },
+        "issuedByPlatform": { "type": "string", "enum": ["phone", "wear", "linux"] },
+        "status": { "type": "string", "enum": ["pending", "executed"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["targetDeviceId", "targetPlatform", "action", "issuedByPlatform", "status", "createdAt", "updatedAt"]
+    },
+    "SharedAlarm": {
+      "title": "SharedAlarm",
+      "description": "Cross-device alarm synced across Phone, Wear OS, and Linux GNOME.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "hour": { "type": "integer" },
+        "minute": { "type": "integer" },
+        "daysOfWeek": { "type": "array", "description": "1 (Mon) to 7 (Sun), bounded <= 7" },
+        "enabled": { "type": "boolean" },
+        "targetPlatforms": { "type": "array", "description": "Target platforms among phone, wear, linux" },
+        "ringState": { "type": "string", "enum": ["idle", "ringing", "snoozed"] },
+        "snoozeUntilMs": { "type": "integer" },
+        "lastActionBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submitted via FieldValue.serverTimestamp()" }
+      },
+      "required": ["label", "hour", "minute", "daysOfWeek", "enabled", "targetPlatforms", "ringState", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceNode" },
+      "description": "Registered user devices (Phone, Wear OS, Linux PC)"
+    },
+    "/users/{userId}/mediaState/{stateId}": {
+      "schema": { "$ref": "#/entities/MediaState" },
+      "description": "Shared current media playback state document"
+    },
+    "/users/{userId}/mediaCommands/{commandId}": {
+      "schema": { "$ref": "#/entities/MediaCommand" },
+      "description": "Cross-device media control commands"
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/SharedAlarm" },
+      "description": "Shared user alarms synchronized across devices"
+    }
+  }
+}

@@ -64,8 +64,8 @@ fun EcosystemBridgeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val linuxArtifacts = remember(userId) { LinuxBridgeGenerator.generate(context, userId) }
-    var showScriptPreview by remember { mutableStateOf(false) }
+    val linuxArtifacts = remember(context) { LinuxBridgeGenerator.generate(context) }
+    var showConfigPreview by remember { mutableStateOf(false) }
 
     val linuxNode = devices.firstOrNull { it.platform == DevicePlatform.LINUX.key }
 
@@ -205,7 +205,7 @@ fun EcosystemBridgeScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Linux GNOME Мост (MPRIS2 + Firebase)",
+                            text = "Linux GNOME клиент (MPRIS2 + Firebase)",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -213,7 +213,7 @@ fun EcosystemBridgeScreen(
                             text = if (linuxNode?.online == true) {
                                 "Онлайн: ${linuxNode.name} (${linuxNode.activePlayerName})"
                             } else {
-                                "Ожидает запуска демона на ПК"
+                                "Ожидает запуска pulsesync_daemon.py на ПК"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (linuxNode?.online == true) MaterialTheme.colorScheme.tertiary
@@ -225,7 +225,7 @@ fun EcosystemBridgeScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "GNOME Online Accounts хранит OAuth-токены только для Почты, Календаря и Диска. Чтобы подключить плеер (Spotify, Chrome, Rhythmbox, VLC) и будильники Linux к тому же Google-аккаунту, запустите готовый Python-мост:",
+                    text = "Готовый клиент лежит в папке linux/ репозитория. Демон сам проверяет аккаунт в GNOME Online Accounts для подсказки и авторизуется в тот же Google-аккаунт через Firebase Auth (без сторонних pip-пакетов).",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -253,23 +253,23 @@ fun EcosystemBridgeScreen(
                 ) {
                     Button(
                         onClick = {
-                            copyToClipboard(context, "pulsesync_gnome_bridge.py", linuxArtifacts.pythonScript)
-                            onCopyFeedback("Python-скрипт скопирован")
+                            copyToClipboard(context, "config.json", linuxArtifacts.configJson)
+                            onCopyFeedback("Шаблон config.json скопирован")
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("copy_linux_script_button")
+                            .testTag("copy_linux_config_button")
                     ) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Скрипт .py", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("config.json", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     OutlinedButton(
                         onClick = {
-                            copyToClipboard(context, "pulsesync-bridge.service", linuxArtifacts.systemdUnit)
-                            onCopyFeedback("systemd unit скопирован")
+                            copyToClipboard(context, "pulsesync.service", linuxArtifacts.systemdUnit)
+                            onCopyFeedback("pulsesync.service скопирован")
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -292,18 +292,18 @@ fun EcosystemBridgeScreen(
                         onClick = {
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "pulsesync_gnome_bridge.py")
+                                putExtra(Intent.EXTRA_SUBJECT, "PulseSync Linux Setup")
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "${linuxArtifacts.pythonScript}\n\n# --- systemd unit ---\n${linuxArtifacts.systemdUnit}"
+                                    "${linuxArtifacts.setupCommands}\n\n# ~/.config/pulsesync/config.json\n${linuxArtifacts.configJson}"
                                 )
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Отправить скрипт на Linux ПК"))
+                            context.startActivity(Intent.createChooser(shareIntent, "Отправить конфиг на Linux ПК"))
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .testTag("share_linux_script_button")
+                            .testTag("share_linux_config_button")
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.cd_share), modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -311,15 +311,15 @@ fun EcosystemBridgeScreen(
                     }
 
                     OutlinedButton(
-                        onClick = { showScriptPreview = !showScriptPreview },
+                        onClick = { showConfigPreview = !showConfigPreview },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(if (showScriptPreview) "Скрыть код" else "Показать код")
+                        Text(if (showConfigPreview) "Скрыть JSON" else "Показать JSON")
                     }
                 }
 
-                if (showScriptPreview) {
+                if (showConfigPreview) {
                     Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider()
                     Spacer(modifier = Modifier.height(12.dp))
@@ -329,7 +329,7 @@ fun EcosystemBridgeScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = linuxArtifacts.pythonScript,
+                            text = linuxArtifacts.configJson,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(12.dp)

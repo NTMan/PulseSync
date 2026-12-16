@@ -1,0 +1,13 @@
+[Unit]
+Description=PulseSync GNOME Media & Alarm Sync Daemon
+After=graphical-session.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/bin/pulsesync_daemon.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
